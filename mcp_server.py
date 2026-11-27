@@ -19,13 +19,13 @@ mcp = MCPServer("premier-league")
 SEASON = load_season()
 
 
-# @mcp.tool()
-# def total_goals() -> dict:
-#     """Total number of goals scored in the whole Premier League season."""
-#     return {
-#         "season": SEASON["name"],
-#         "total_goals": stats.total_goals(SEASON["matches"]),
-#     }
+@mcp.tool()
+def total_goals() -> dict:
+    """Total number of goals scored in the whole Premier League season."""
+    return {
+        "season": SEASON["name"],
+        "total_goals": stats.total_goals(SEASON["matches"]),
+    }
 
 
 @mcp.tool()
