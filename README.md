@@ -12,6 +12,7 @@ LLMs predict the next word. They don't count, filter or divide, so ask one for a
 | `host/` | The chat program you talk to. Don't edit it. |
 | `host_config.json` | Tells the chat program which MCP server to start. |
 | `tests/` | Tests you can run with `pytest`. |
+| `evals/` | Evals: checks that the real LLM uses your tools and gets the right answer. |
 
 ## Setup
 
@@ -94,3 +95,22 @@ The LLM never sees your code. It only sees your tool's **name**, its **docstring
 ```bash
 pytest
 ```
+
+## Evals
+
+A test checks your code, and it gives the same result every time. An **eval** checks the whole thing: it asks the real LLM a question, lets it use your MCP server, and checks the answer. LLMs can answer differently each time, so an eval can pass on one run and fail on the next.
+
+Run them:
+
+```bash
+pytest evals
+```
+
+Plain `pytest` skips them, because each eval uses some of your free Gemini quota. Run them only when you change a tool's name, docstring or type hints.
+
+`evals/test_sunday_eval.py` checks two things:
+
+1. The LLM called `weekday_stats`.
+2. Its reply contains the real numbers, `279` and `48.39`.
+
+To write your own eval, copy that test function and change three things: the question, the tool you expect the LLM to call, and the numbers its reply should contain. Get the right numbers from `tests/` or the Inspector, not from the LLM. Keep to a few evals: the free tier has a daily limit.
