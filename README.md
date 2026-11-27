@@ -1,16 +1,16 @@
-# MCP Week 1: Make Initials
+# MCP: Premier League stats
 
-You've written a function, `make_initials()`. Today you'll turn it into a **tool** that an AI can use.
+LLMs predict the next word. They don't count, filter or divide, so ask one for an exact number from a big dataset and it will make one up. Here we give the LLM **tools** that do the maths in Python and hand back the real answer.
 
 ## What's in here
 
 | File | What it is |
 |---|---|
-| `initials.py` | The `make_initials()` function. It already works. |
-| `mcp_server.py` | **The file you edit today.** It wraps your function as an MCP tool. |
+| `data/` | The match data: every 2022/23 Premier League match as JSON. |
+| `football/` | The business logic. Plain Python functions, no MCP. `data.py` loads a season, `stats.py` does the maths. |
+| `mcp_server.py` | Thin MCP tools that call `football/` and return the answer. |
 | `host/` | The chat program you talk to. Don't edit it. |
 | `host_config.json` | Tells the chat program which MCP server to start. |
-| `solutions/` | A finished version, for when you're stuck. |
 | `tests/` | Tests you can run with `pytest`. |
 
 ## Setup
@@ -32,10 +32,6 @@ Then open `.env` and paste your key after `GEMINI_API_KEY=`.
 
 Run `source venv/bin/activate` again each time you open a new terminal.
 
-## Your task
-
-Open `mcp_server.py` and follow the TODO. You'll write one small function with `@mcp.tool()` above it.
-
 ## Step 1: Try your tool by hand with the MCP Inspector
 
 The Inspector is a web page where you can call your tool yourself. No AI is involved yet.
@@ -47,9 +43,9 @@ npx @modelcontextprotocol/inspector python mcp_server.py
 A page opens in your browser. Then:
 
 1. Click **Connect**.
-2. Go to the **Tools** tab and click **List Tools**. You should see your tool, its description and its `name` parameter.
-3. Click your tool, type `Will Smith` and click **Run Tool**.
-4. You should get back `W.S`.
+2. Go to the **Tools** tab and click **List Tools**. You should see `total_goals` and `weekday_stats`, with their descriptions.
+3. Click `weekday_stats`, type `Sunday` and click **Run Tool**.
+4. You should get back 93 matches, 279 goals and a home-win percentage of 48.39.
 
 Press Ctrl+C in the terminal to stop the Inspector.
 
@@ -59,37 +55,37 @@ Press Ctrl+C in the terminal to stop the Inspector.
 python -m host.chat
 ```
 
-Ask: *What are the initials of Will Smith?* You should see something like this:
+Ask: *How many total goals were scored in matches played on Sundays during the 2022/23 Premier League season, and what was the exact home-win percentage for those Sunday games?* You should see something like this:
 
 ```
-you> What are the initials of Will Smith?
-  → tool call: get_initials(name="Will Smith")
-  ← result: "W.S"
+you> How many total goals were scored in matches played on Sundays ...
+  → tool call: weekday_stats(weekday="Sunday")
+  ← result: {"season": "English Premier League 2022/23", "weekday": "Sunday", "matches": 93, "total_goals": 279, ...}
 
-llm> The initials of Will Smith are W.S.
+llm> 279 goals were scored in the 93 Sunday matches, and the home team won 48.39% of them.
 ```
 
 The `→` and `←` lines show the AI using your tool. If they're missing, the AI answered on its own without your tool.
 
 Type `exit` to quit.
 
-To chat with the finished version instead, change `"mcp_server"` to `"solutions.mcp_server"` in `host_config.json`.
+To see the LLM without its tools, put a `#` in front of each `@mcp.tool()` line in `mcp_server.py`, restart the chat and ask the same question. It will still answer confidently, but the numbers will be wrong.
 
 ## How it fits together
 
 ```
 you
- ↓  "What are the initials of Will Smith?"
-host (python -m host.chat). The LLM lives here and decides to use your tool.
+ ↓  "How many goals were scored on Sundays?"
+host (python -m host.chat). The LLM lives here and decides to use a tool.
  ↓
 MCP client (part of the host). It sends the tool call on.
  ↓
-MCP server (mcp_server.py). Your wrapper.
+MCP server (mcp_server.py). A thin wrapper.
  ↓
-your function: make_initials("Will Smith")
+business logic: football.stats.weekday_stats(matches, "Sunday")
 ```
 
-The answer `"W.S"` travels back up the same way, and the LLM uses it in its reply.
+The answer travels back up the same way, and the LLM uses it in its reply.
 
 The LLM never sees your code. It only sees your tool's **name**, its **docstring** and its **type hints**, and uses them to decide when and how to call it.
 
