@@ -4,6 +4,6 @@ def make_initials(name):
     first = names[0]
     last = names[1]
 
-    return "BAMBOOZLE"
+    # return "BAMBOOZLE"
     
     return (first[0] + "."  + last[0]).upper()
