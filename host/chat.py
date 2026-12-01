@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 from mcp.client import Client
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-from host import llm
+from host import llm, ui
 
 REPO = Path(__file__).resolve().parent.parent
 MAX_TOOL_ROUNDS = 5  # How many times in a row the LLM may ask for tools before we stop it.
@@ -35,7 +35,7 @@ def show(value):
 
 async def call_tool(mcp, name, args):
     """Call one tool through the MCP client, printing the call and what comes back."""
-    print(f"  → tool call: {name}({', '.join(f'{key}={show(value)}' for key, value in args.items())})")
+    ui.tool_call(f"{name}({', '.join(f'{key}={show(value)}' for key, value in args.items())})")
     try:
         result = await mcp.call_tool(name, args)
         text = "\n".join(part.text for part in result.content if part.type == "text")
@@ -44,9 +44,9 @@ async def call_tool(mcp, name, args):
         text, failed = str(error), True
 
     if failed:
-        print(f"  ← error: {text}")
+        ui.tool_error(text)
         return name, {"error": text}
-    print(f"  ← result: {show(text)}")
+    ui.tool_result(show(text))
     return name, {"result": text}
 
 
@@ -54,6 +54,7 @@ async def answer(mcp, tools, history, question):
     """The LLM's answer to your question. Whenever it asks for tools, we call them and send it the results."""
     history.append(llm.user_message(question))
     for _ in range(MAX_TOOL_ROUNDS):
+        ui.thinking()
         message, text, tool_calls = await llm.ask(history, tools)
         history.append(message)
         if not tool_calls:
@@ -72,27 +73,24 @@ async def main():
     # Start the MCP server as a subprocess and connect to it.
     async with Client(stdio_client(server_params())) as mcp:
         tools = (await mcp.list_tools()).tools
-        if tools:
-            print("Tools from your MCP server:", ", ".join(tool.name for tool in tools))
-        else:
-            print("Your MCP server has no tools yet, so the LLM will answer on its own.")
-        print('Ask a question, or type "exit" to quit.')
+        ui.welcome([tool.name for tool in tools], os.environ["LLM_MODEL"])
 
         history = []  # The whole conversation, so the LLM remembers earlier questions.
         while True:
-            question = (await asyncio.to_thread(input, "\nyou> ")).strip()
+            question = (await asyncio.to_thread(ui.ask_question)).strip()
             if question == "exit":
                 break
             if not question:
                 continue
             start = len(history)
+            ui.llm_header(os.environ["LLM_MODEL"])
             try:
                 reply = await answer(mcp, tools, history, question)
             except Exception as error:  # pylint: disable=broad-exception-caught  # e.g. a wrong API key
                 del history[start:]  # Forget the failed question, so the next one starts clean.
-                print(f"\nSomething went wrong talking to the LLM: {error}")
+                ui.error(f"Something went wrong talking to the LLM: {error}")
                 continue
-            print(f"\nllm> {reply}")
+            ui.reply(reply)
 
 
 if __name__ == "__main__":
