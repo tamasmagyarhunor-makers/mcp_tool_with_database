@@ -28,16 +28,16 @@ SEASON = load_season()
 #     }
 
 
-@mcp.tool()
-def weekday_stats(weekday: str) -> dict:
-    """Goals and home win / draw / away win counts for all Premier League matches played on one day of the week, e.g. "Sunday"."""
-    try:
-        result = stats.weekday_stats(SEASON["matches"], weekday)
-    except ValueError as error:
-        # ToolError sends our message to the LLM, so it can fix its mistake and try again.
-        # Any other error only shows the LLM "Error executing tool".
-        raise ToolError(str(error)) from error
-    return {"season": SEASON["name"], **result}
+# @mcp.tool()
+# def weekday_stats(weekday: str) -> dict:
+#     """Goals and home win / draw / away win counts for all Premier League matches played on one day of the week, e.g. "Sunday"."""
+#     try:
+#         result = stats.weekday_stats(SEASON["matches"], weekday)
+#     except ValueError as error:
+#         # ToolError sends our message to the LLM, so it can fix its mistake and try again.
+#         # Any other error only shows the LLM "Error executing tool".
+#         raise ToolError(str(error)) from error
+#     return {"season": SEASON["name"], **result}
 
 
 # Start the server. It talks over stdin/stdout ("stdio").

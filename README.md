@@ -23,8 +23,8 @@ You need:
 - A Gemini API key, free from https://aistudio.google.com/apikey
 
 ```bash
-git clone <this repo's URL>
-cd <this repo's folder>
+git clone <this repo s URL>
+cd <this repo s folder>
 ./setup.sh
 source venv/bin/activate
 ```
